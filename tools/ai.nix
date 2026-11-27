@@ -78,7 +78,19 @@ in
     jan         # open source; bundled llama.cpp, can also point at ollama
 
     # Terminal clients
-    oterm       # TUI chat over ollama
+    # TUI chat over ollama. nixpkgs generates the three shell completions in
+    # parallel process substitutions; each run creates $HOME/.../config.json
+    # and another may read it while still empty (JSONDecodeError, build
+    # fails). Generate them one at a time. Drop the override once nixpkgs
+    # does the same.
+    (oterm.overrideAttrs (old: {
+      postInstall = lib.optionalString (old ? postInstall) ''
+        for sh in bash fish zsh; do
+          _OTERM_COMPLETE=source_$sh $out/bin/oterm > oterm.$sh
+        done
+        installShellCompletion --cmd oterm oterm.{bash,fish,zsh}
+      '';
+    }))
     aichat      # CLI/REPL for ollama, llama-server and any OpenAI-style API
   ];
 }
