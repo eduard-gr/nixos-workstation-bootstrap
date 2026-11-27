@@ -10,8 +10,8 @@
   programs.git = {
     enable = true;
     config.user = {
-      name = "Edaurds Gruberts";
-      email = "edaurds.gruberts@gmail.com";
+      name = "Eduards Gruberts";
+      email = "eduards.gruberts@gmail.com";
     };
   };
 
