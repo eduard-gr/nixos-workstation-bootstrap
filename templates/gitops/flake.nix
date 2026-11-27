@@ -1,12 +1,17 @@
 {
-  description = "GitOps tooling: talosctl, kubectl, helm and friends";
+  description = "GitOps tooling: talosctl, kubectl, helm, terraform, aws and friends";
 
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
   outputs = { self, nixpkgs }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
-      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      # terraform is the only unfree package (BUSL licence); nothing else unfree is allowed in.
+      pkgsFor = system: import nixpkgs {
+        inherit system;
+        config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "terraform" ];
+      };
+      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f (pkgsFor system));
     in {
       devShells = forAllSystems (pkgs:
         let
@@ -22,6 +27,10 @@
               talosctl
               kubectl
               helm
+
+              awscli2     # aws: account, EKS, Secrets Manager
+              terraform   # cloud infrastructure: VPC, EKS, IAM
+              argocd      # argocd CLI: register the cluster, sync from the terminal
 
               k9s         # TUI for the cluster
               kustomize   # standalone kustomize (newer than `kubectl kustomize`)
@@ -39,6 +48,8 @@
               echo "talosctl $(talosctl version --client --short 2>/dev/null | tail -1)"
               echo "kubectl  $(kubectl version --client 2>/dev/null | head -1)"
               echo "helm     $(helm version --short 2>/dev/null)"
+              echo "terraform $(terraform version 2>/dev/null | head -1)"
+              echo "aws      $(aws --version 2>/dev/null)"
 
               # Install/refresh the git hook on every entry: the hook script
               # records the absolute store path of pre-commit, which changes

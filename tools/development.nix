@@ -31,6 +31,11 @@
 
     gnumake
 
+    # Secret scanner. Project dev shells bring their own copy, but their
+    # pre-commit hook calls plain `gitleaks`, so a commit made outside the
+    # shell (IDE, lazygit, another terminal) needs it on the system PATH too.
+    gitleaks
+
     # Escape hatch for running a foreign binary without entering a project
     # environment: steam-run <binary>.
     steam-run
