@@ -98,6 +98,24 @@ Status as of 2026-10-12. Twelve hard freezes since 2026-07-20, the last one
    the 59.6 GiB swap partition is also unencrypted. Wire `boot.resumeDevice`
    (and ideally move swap under LUKS) before relying on it.
 
+6. **Run without any NVIDIA driver (ACTIVE since 2026-11-30).** Item 1 failed
+   its fallback clause: freezes #13-#16 (2026-10-20, 11-21, 11-28, 11-30)
+   happened with zero suspend cycles, all on NVIDIA 615.78.08 (kernels
+   7.2.10, 7.3.4, 7.3.5; about 208 h), while 615.71.09 had run 171.6 h
+   clean. `nvidiaDisabled = true` in `hosts/p15v/configuration.nix` drops the
+   driver, its kernel parameters and nvidia-powerd, and blacklists nouveau,
+   so the A2000 sits on the bus with no driver bound. Verify after the
+   reboot:
+   ```
+   lsmod | grep -iE 'nvidia|nouveau'     # empty
+   lspci -k -s 01:00.0                   # no "Kernel driver in use"
+   ```
+   Success criterion: 2 weeks / >= 200 h of uptime with no unclean boot.
+   Clean ⇒ the driver (or what it does to the card) is the cause: go back to
+   `nvidiaDisabled = false` with the driver pinned to 615.71.09. Another
+   freeze ⇒ the driver is cleared; what remains is hardware (memtest86+,
+   item 4), Plasma 6.8 or the card itself, which stays powered in this test.
+
 ## How to judge the next incident
 
 - Running generation: `ls -l /nix/var/nix/profiles/system`,

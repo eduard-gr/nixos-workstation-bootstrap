@@ -39,6 +39,21 @@ let
   # Set back to false after the trial; until then the machine must never
   # reach "PM: suspend entry" in the journal.
   suspendDisabled = true;
+
+  # EXPERIMENT started 2026-11-30 (FREEZE-PLAN.md item 6). Freezes #13-#16 all
+  # happened with zero suspend cycles on NVIDIA 615.78.08 (kernels 7.2.10,
+  # 7.3.4, 7.3.5; about 208 h, 4 freezes), while 615.71.09 ran 171 h clean.
+  # While true the NVIDIA driver is not installed at all and nouveau is
+  # blacklisted, so no kernel driver ever touches the RTX A2000: the desktop
+  # runs on the Radeon 680M alone. Lost meanwhile: nvidia-offload, nvidia-smi,
+  # CUDA in the ollama container and the `ai` distrobox (tools/ai.nix follows
+  # services.xserver.videoDrivers and falls back to the CPU), Dynamic Boost.
+  # Verify after the switch + reboot:
+  #   lsmod | grep -iE 'nvidia|nouveau'            -> empty
+  #   lspci -k -s 01:00.0                          -> no "Kernel driver in use"
+  # Success criterion: 2 weeks / >= 200 h of uptime without an unclean boot.
+  # Set back to false to restore the PRIME offload setup unchanged.
+  nvidiaDisabled = true;
 in
 {
   imports = [
@@ -90,12 +105,17 @@ in
   boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
+  # Freeze debugging (FREEZE-PLAN.md item 4): adds a "Memtest86+" entry to the
+  # systemd-boot menu. Boot it once without touching the default entry:
+  #   sudo bootctl set-oneshot memtest86.conf && sudo systemctl reboot
+  # It runs until Esc; results exist only on screen (Pass / Errors counters).
+  boot.loader.systemd-boot.memtest86.enable = true;
 
   # Store NVIDIA video-memory snapshots outside a potentially RAM-backed /tmp.
   # amd_pstate=active gives the kernel full EPP-based control of the Zen3+
   # (Rembrandt) CPU's frequency scaling, instead of falling back to the
   # older acpi-cpufreq / "guided" behaviour.
-  boot.kernelParams = [
+  boot.kernelParams = lib.optionals (!nvidiaDisabled) [
     # Receives the VRAM snapshot on suspend — see checklist item 5.
     # NVreg_UseKernelSuspendNotifiers and NVreg_PreserveVideoMemoryAllocations
     # are deliberately NOT repeated here: the NixOS NVIDIA module already sets
@@ -108,7 +128,8 @@ in
     # all, so S0ix power management matches reality. The module does not set
     # this one itself.
     "nvidia.NVreg_EnableS0ixPowerManagement=1"
-
+  ]
+  ++ [
     "amd_pstate=active"
 
     # The three below are workarounds, and each one costs sleep quality. When
@@ -148,6 +169,17 @@ in
   # right before the display manager starts.
   boot.initrd.kernelModules = [ "amdgpu" ];
 
+  # nvidiaDisabled: without the proprietary module the in-tree nouveau would
+  # bind the A2000 instead, which would only swap one driver for another.
+  boot.blacklistedKernelModules = lib.optionals nvidiaDisabled [
+    "nouveau"
+    "nvidiafb"
+    "nvidia"
+    "nvidia_drm"
+    "nvidia_modeset"
+    "nvidia_uvm"
+  ];
+
   networking.hostName = "p15v";
 
   # Firmware / microcode
@@ -158,10 +190,7 @@ in
   # Wayland + SDDM. Xorg itself is not used as the desktop session, but the
   # videoDrivers option is also consumed by the NixOS NVIDIA module.
   services.xserver.enable = false;
-  services.xserver.videoDrivers = [
-    "amdgpu"
-    "nvidia"
-  ];
+  services.xserver.videoDrivers = [ "amdgpu" ] ++ lib.optional (!nvidiaDisabled) "nvidia";
 
   services.displayManager.sddm = {
     enable = true;
@@ -171,7 +200,7 @@ in
   # AMD Radeon 680M + NVIDIA RTX A2000 hybrid graphics.
   # The desktop runs on the Radeon 680M; demanding applications can be started
   # with: nvidia-offload <program>
-  hardware.nvidia = {
+  hardware.nvidia = lib.mkIf (!nvidiaDisabled) {
     # Newest production/new-feature branch packaged for the selected kernel
     # (flake.nix currently tracks nixos-unstable). To include beta drivers in
     # future, use "bleeding_edge".
@@ -261,6 +290,11 @@ in
       # TLP defaults to NMI_WATCHDOG=0 and would silently undo the
       # nmi_watchdog=1 kernel parameter above (freeze debugging).
       NMI_WATCHDOG = 1;
+
+      # TLP's default on AC is "performance", where the EC holds the fan at
+      # about 3500 rpm even with the CPU idle at 44 C (measured 2026-11-30).
+      # Battery keeps TLP's default (low-power).
+      PLATFORM_PROFILE_ON_AC = "balanced";
     };
   };
   services.power-profiles-daemon.enable = lib.mkForce false;
