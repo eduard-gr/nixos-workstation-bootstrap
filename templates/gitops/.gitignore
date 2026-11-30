@@ -2,3 +2,12 @@
 .envrc.local
 talosconfig
 kubeconfig
+
+# terraform: provider cache, local state and plans (state belongs in a remote backend)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# charts fetched by `kustomize build --enable-helm`
+charts/
