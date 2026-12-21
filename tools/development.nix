@@ -20,10 +20,10 @@
     code-cursor
     antigravity-ide
 
-    jetbrains.goland
-    jetbrains.pycharm
-    jetbrains.phpstorm
-    jetbrains.idea
+    goland
+    pycharm
+    phpstorm
+    intellij-idea
 
     grpc-tools
     protobuf

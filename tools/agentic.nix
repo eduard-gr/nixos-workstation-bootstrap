@@ -3,6 +3,6 @@
 {
   environment.systemPackages = with pkgs; [
     claude-code
-    gemini-cli
+    antigravity-cli # successor of gemini-cli, which nixpkgs is removing
   ];
 }

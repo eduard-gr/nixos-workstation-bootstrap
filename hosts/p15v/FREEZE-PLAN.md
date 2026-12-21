@@ -123,20 +123,22 @@ Status as of 2026-10-12. Twelve hard freezes since 2026-07-20, the last one
    about six times more frequent but is not its root.
 
 7. **BIOS 1.32 + NVIDIA driver back + C1 only (ACTIVE since 2026-12-21).**
-   Three changes at once, by the owner's decision: BIOS N3KET54W 1.32 with
+   Several changes at once, by the owner's decision: BIOS N3KET54W 1.32 with
    EC 1.18 (flashed 2026-12-21; the release notes list security fixes and a
-   new EC, no hang fix), `nvidiaDisabled = false` (615.78.08 again, where a
-   freeze came about every 52 h) and `cstateLimited = true`
-   (`processor.max_cstate=1`). Verify after the reboot:
+   new EC, no hang fix), `nvidiaDisabled = false`, `cstateLimited = true`
+   (`processor.max_cstate=1`), and a flake update that came with the same
+   rebuild (nixpkgs 23bf328: kernel 7.3.5 -> 7.3.9, NVIDIA 615.78.08 ->
+   620.85.02, Plasma 6.8.3 -> 6.8.4). Verify after the reboot:
    ```
    grep -o 'processor.max_cstate=1' /proc/cmdline
    cat /sys/devices/system/cpu/cpu0/cpuidle/state*/name   # POLL, C1 only
-   nvidia-smi                                             # 615.78.08
+   nvidia-smi                                             # 620.85.02
    ```
-   Success criterion: >= 200 h of uptime with no unclean boot (at the old
-   rate the chance of that by luck is about 2 %).
-   Clean ⇒ BIOS/EC or the C-state limit fixed it; to learn which, set
-   `cstateLimited = false` and run another 200 h. Another freeze ⇒ software
+   Success criterion: >= 200 h of uptime with no unclean boot. The old rate
+   (a freeze about every 52 h) was measured on 615.78.08, so with the new
+   driver a clean run is weaker evidence than it would have been.
+   Clean ⇒ BIOS/EC, the C-state limit or the newer driver/kernel fixed it;
+   to narrow it down, set `cstateLimited = false` and run another 200 h. Another freeze ⇒ software
    levers are exhausted: go back to `nvidiaDisabled = true` (the most stable
    known mode) and treat it as hardware (second DIMM, Lenovo service).
 

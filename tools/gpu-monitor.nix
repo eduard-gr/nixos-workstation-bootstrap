@@ -1,6 +1,6 @@
 # GPU monitoring. p15v only: gpustat talks to NVML, so it needs the NVIDIA
-# driver; nvtop also shows the AMD iGPU, so "full" (all backends) is used
-# instead of nvtopPackages.nvidia. nvidia-smi is not listed here on purpose:
+# driver; nvtop also shows the AMD iGPU (the single nvtop package now supports
+# all GPU families). nvidia-smi is not listed here on purpose:
 # it ships with hardware.nvidia.package and is already in the system path.
 #
 # NOTE: top-level pkgs.gpustat is a different program (arduano/gpustat, a
@@ -10,7 +10,7 @@
 
 {
   environment.systemPackages = with pkgs; [
-    nvtopPackages.full      # htop-style TUI, AMD + NVIDIA, per-process GPU use
+    nvtop                   # htop-style TUI, AMD + NVIDIA, per-process GPU use
     python3Packages.gpustat # `gpustat -cp`, `gpustat --watch`: NVML summary
   ];
 }
