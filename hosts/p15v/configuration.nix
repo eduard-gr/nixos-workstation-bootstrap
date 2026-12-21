@@ -53,7 +53,23 @@ let
   #   lspci -k -s 01:00.0                          -> no "Kernel driver in use"
   # Success criterion: 2 weeks / >= 200 h of uptime without an unclean boot.
   # Set back to false to restore the PRIME offload setup unchanged.
-  nvidiaDisabled = true;
+  # RESULT 2026-12-20: freeze #17 came after 313 clean hours WITHOUT the
+  # driver (331 h, 1 freeze, against 4 freezes in about 208 h with it), so the
+  # driver aggravates the fault but is not its root. Driver back on 2026-12-21
+  # (FREEZE-PLAN.md item 7): with it the freezes come about every 52 h, which
+  # makes a 200 h trial of the next lever conclusive.
+  nvidiaDisabled = false;
+
+  # EXPERIMENT started 2026-12-21 (FREEZE-PLAN.md item 7), together with BIOS
+  # 1.32 / EC 1.18 and the NVIDIA driver back in. processor.max_cstate=1 keeps
+  # every core out of ACPI C2/C3 (cpuidle driver here is acpi_idle), the usual
+  # cure for AMD platforms that hang in deep idle; most of the 17 freezes hit
+  # an idle, locked machine. Costs some idle power and heat.
+  # Verify after the reboot:
+  #   grep -o 'processor.max_cstate=1' /proc/cmdline
+  #   cat /sys/devices/system/cpu/cpu0/cpuidle/state*/name   -> POLL, C1 only
+  # Success criterion: >= 200 h of uptime without an unclean boot.
+  cstateLimited = true;
 in
 {
   imports = [
@@ -129,6 +145,7 @@ in
     # this one itself.
     "nvidia.NVreg_EnableS0ixPowerManagement=1"
   ]
+  ++ lib.optional cstateLimited "processor.max_cstate=1"
   ++ [
     "amd_pstate=active"
 

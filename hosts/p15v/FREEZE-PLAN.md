@@ -98,7 +98,7 @@ Status as of 2026-10-12. Twelve hard freezes since 2026-07-20, the last one
    the 59.6 GiB swap partition is also unencrypted. Wire `boot.resumeDevice`
    (and ideally move swap under LUKS) before relying on it.
 
-6. **Run without any NVIDIA driver (ACTIVE since 2026-11-30).** Item 1 failed
+6. **Run without any NVIDIA driver (2026-11-30 to 2026-12-20, failed).** Item 1 failed
    its fallback clause: freezes #13-#16 (2026-10-20, 11-21, 11-28, 11-30)
    happened with zero suspend cycles, all on NVIDIA 615.78.08 (kernels
    7.2.10, 7.3.4, 7.3.5; about 208 h), while 615.71.09 had run 171.6 h
@@ -115,6 +115,30 @@ Status as of 2026-10-12. Twelve hard freezes since 2026-07-20, the last one
    `nvidiaDisabled = false` with the driver pinned to 615.71.09. Another
    freeze ⇒ the driver is cleared; what remains is hardware (memtest86+,
    item 4), Plasma 6.8 or the card itself, which stays powered in this test.
+
+   **Result (2026-12-20): failed.** Freeze #17 at 2026-12-20 01:46:44, no
+   NVIDIA module loaded, 18 h uptime, zero suspends, screen locked for 10 h;
+   capture empty as always. Without the driver: 331 h, 1 freeze (313 h clean
+   first). With 615.78.08: about 208 h, 4 freezes. The driver makes the fault
+   about six times more frequent but is not its root.
+
+7. **BIOS 1.32 + NVIDIA driver back + C1 only (ACTIVE since 2026-12-21).**
+   Three changes at once, by the owner's decision: BIOS N3KET54W 1.32 with
+   EC 1.18 (flashed 2026-12-21; the release notes list security fixes and a
+   new EC, no hang fix), `nvidiaDisabled = false` (615.78.08 again, where a
+   freeze came about every 52 h) and `cstateLimited = true`
+   (`processor.max_cstate=1`). Verify after the reboot:
+   ```
+   grep -o 'processor.max_cstate=1' /proc/cmdline
+   cat /sys/devices/system/cpu/cpu0/cpuidle/state*/name   # POLL, C1 only
+   nvidia-smi                                             # 615.78.08
+   ```
+   Success criterion: >= 200 h of uptime with no unclean boot (at the old
+   rate the chance of that by luck is about 2 %).
+   Clean ⇒ BIOS/EC or the C-state limit fixed it; to learn which, set
+   `cstateLimited = false` and run another 200 h. Another freeze ⇒ software
+   levers are exhausted: go back to `nvidiaDisabled = true` (the most stable
+   known mode) and treat it as hardware (second DIMM, Lenovo service).
 
 ## How to judge the next incident
 
