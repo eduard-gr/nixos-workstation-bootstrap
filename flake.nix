@@ -59,10 +59,15 @@
   in {
     # Per-project dev environment templates:
     #   nix flake init -t /etc/nixos#gitops
+    #   nix flake init -t /etc/nixos#python
     templates = {
       gitops = {
         path = ./templates/gitops;
         description = "direnv + flake shell with talosctl, kubectl, helm, k9s, kustomize, ...";
+      };
+      python = {
+        path = ./templates/python;
+        description = "direnv + flake shell with python, pandas, numpy, scipy, matplotlib, ... (.#ta adds pandas-ta)";
       };
     };
 
