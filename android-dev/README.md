@@ -200,6 +200,11 @@ distrobox enter android
 Выход — `exit`. Домашний каталог тот же, что на хосте, так что проекты
 открываются по тем же путям.
 
+**Claude Code** доступен в терминале контейнера и во встроенном терминале
+Studio как `claude`: это ссылка `/usr/local/bin/claude` на хостовый бинарник
+из `tools/agentic.nix` (её создаёт `init_hooks` в `distrobox.ini`). Версия
+всегда та же, что на хосте, логин и настройки общие (`~/.claude`).
+
 **adb/fastboot с хоста** работают из любого терминала без входа в контейнер:
 
 ```bash
@@ -273,7 +278,7 @@ push и `sudo git pull` в `/etc/nixos`, иначе запустится ста�
 
 | Файл | Назначение |
 |---|---|
-| `distrobox.ini` | Декларативное описание контейнера для `distrobox assemble` (образ + apt-пакеты) |
+| `distrobox.ini` | Декларативное описание контейнера для `distrobox assemble` (образ + apt-пакеты + ссылка на хостовый `claude`) |
 | `install-android-studio.sh` | Ставит/обновляет Studio в `~/.local/share/android-studio`, пишет `/etc/profile.d/android.sh`, создаёт обёртку `android-studio`, экспортирует ярлык в меню KDE и `adb`/`fastboot` на хост |
 | `../tools/android.nix` | Системная часть: `distrobox`, rootless podman, `~/.local/bin` в `PATH` |
 
