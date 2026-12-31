@@ -28,6 +28,7 @@
     ../../tools/3d.nix
     ../../tools/kvm.nix
     ../../tools/android.nix
+    ../../tools/claude-desktop.nix
     ../../tools/python.nix
     ../../tools/frontend.nix
     ../../tools/agentic.nix
